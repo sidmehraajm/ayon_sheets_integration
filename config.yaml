@@ -1,0 +1,102 @@
+# =============================================================================
+# AYON ↔ Google Sheets Sync — Configuration
+# =============================================================================
+
+ayon:
+  server_url:   "http://ayon:5000/"
+  api_key:      "bd9250c1b5174617835771d77ebbce44"
+  project_name: "Training"
+
+google:
+  credentials_file: "credentials.json"
+  spreadsheet_id:   "1XqOfZ-WCuhNvRq1OP6NIfKC6ZEbZ7Xz2ztHc2aEVTs8"
+
+sync:
+  # Polling interval for: python ayon_sheets.py watch
+  # 120s is safe with the checksum-skip optimisation (steady-state writes ~2/cycle).
+  # Lower values risk hitting the 60 write/min quota.
+  watch_interval: 120
+
+  # Folder types to sync as separate tabs.
+  # Leave [] to auto-detect all folder types defined in the AYON project.
+  folder_types: []
+  # Example: folder_types: ["Asset", "Shot", "Sequence"]
+
+  # Columns that cannot be edited from the sheet side.
+  # row_type / name / type / row_key / ayon_* are always locked regardless.
+  readonly_columns:
+    - row_type
+    - name
+    - type
+    - ayon_updated_at
+    - row_key
+    - ayon_folder_id
+    - ayon_task_id
+
+
+# =============================================================================
+# Conflict resolution policy
+# When BOTH AYON and the sheet changed the same row since the last sync:
+#
+#   ayon_wins   — AYON always wins. Sheet edit is overwritten.  ← default
+#   grist_wins  — Sheet always wins. AYON is updated.
+#   log_only    — Row is skipped. Conflict is logged. Human resolves manually.
+# =============================================================================
+
+conflict_policy: ayon_wins
+
+
+# =============================================================================
+# Role-based column access (optional)
+# Replace the placeholder emails with real Google account addresses to enable.
+# Anyone not listed can VIEW the sheet but cannot edit protected columns.
+#
+#   columns: all             → full edit access
+#   columns: [status, ...]   → only those columns
+# =============================================================================
+
+roles:
+  producer:
+    emails:
+      - producer@yourstudio.com
+    columns: all
+
+  supervisor:
+    emails:
+      - supervisor@yourstudio.com
+    columns:
+      - status
+      - assignees
+
+  artist:
+    emails:
+      - artist@yourstudio.com
+    columns:
+      - status
+
+
+# =============================================================================
+# Status colours — background colour for the Status cell (hex RGB, no #)
+# Add / rename entries to match your AYON project's exact status names.
+# =============================================================================
+
+status_colors:
+  # ── Not started ───────────────────────────────────────
+  "Not Started":      "DADCE0"   # medium gray
+  "Omitted":          "C5C5C5"   # muted gray
+
+  # ── Active ────────────────────────────────────────────
+  "In Progress":      "AECBFA"   # Google blue
+  "On Hold":          "FCBC6A"   # warm orange
+
+  # ── Review ────────────────────────────────────────────
+  "Pending Review":   "FDE293"   # warm yellow
+  "Change Requested": "FFB74D"   # deeper orange
+
+  # ── Done ──────────────────────────────────────────────
+  "Approved":         "A8D5A2"   # soft green
+  "Done":             "81C995"   # stronger green
+
+  # ── Problems ──────────────────────────────────────────
+  "Blocked":          "F28B82"   # coral red
+  "Failed":           "E57373"   # red
